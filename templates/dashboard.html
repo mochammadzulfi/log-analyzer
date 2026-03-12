@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+  <title>Log Monitoring</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      background: #111827;
+      color: white;
+      font-family: Arial;
+      margin: 0;
+    }
+
+    .header {
+      padding: 20px 40px;
+      background: #1f2937;
+      font-size: 22px;
+    }
+
+    .container {
+      padding: 30px 40px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .card {
+      background: #1f2937;
+      padding: 20px;
+      border-radius: 10px;
+    }
+
+    .stat {
+      font-size: 30px;
+      font-weight: bold;
+    }
+
+    .chart {
+      height: 300px;
+      margin-top: 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    td,
+    th {
+      padding: 10px;
+      border-bottom: 1px solid #374151;
+    }
+
+    input {
+      padding: 10px;
+      width: 300px;
+      margin-bottom: 20px;
+      border-radius: 5px;
+      border: none;
+    }
+  </style>
+
+</head>
+
+<body>
+
+  <div class="header">
+    Server Log Monitoring
+  </div>
+
+  <div class="container">
+
+    <div class="grid">
+
+      <div class="card">
+        <div class="stat" id="infoCount">0</div>
+        INFO Logs
+      </div>
+
+      <div class="card">
+        <div class="stat" id="warningCount">0</div>
+        WARNING Logs
+      </div>
+
+      <div class="card">
+        <div class="stat" id="errorCount">0</div>
+        ERROR Logs
+      </div>
+
+    </div>
+
+    <div class="card">
+
+      <h3>Log Distribution</h3>
+
+      <div class="chart">
+        <canvas id="chart"></canvas>
+      </div>
+
+    </div>
+
+    <br>
+
+    <div class="card">
+
+      <h3>Log Viewer</h3>
+
+      <input type="text" id="search" placeholder="Search logs...">
+
+      <table>
+
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Level</th>
+            <th>Message</th>
+          </tr>
+        </thead>
+
+        <tbody id="logTable">
+        </tbody>
+
+      </table>
+
+    </div>
+
+  </div>
+
+
+  <script>
+
+    let chart
+
+    async function loadLogs() {
+
+      const res = await fetch("/api/logs")
+      const data = await res.json()
+
+      document.getElementById("infoCount").innerText = data.levels.INFO || 0
+      document.getElementById("warningCount").innerText = data.levels.WARNING || 0
+      document.getElementById("errorCount").innerText = data.levels.ERROR || 0
+
+
+      const labels = Object.keys(data.levels)
+      const values = Object.values(data.levels)
+
+      if (!chart) {
+
+        chart = new Chart(
+          document.getElementById("chart"),
+          {
+            type: 'bar',
+            data: {
+              labels: labels,
+              datasets: [{
+                label: 'Log Count',
+                data: values,
+                backgroundColor: [
+                  '#3b82f6',
+                  '#f59e0b',
+                  '#ef4444'
+                ]
+              }]
+            },
+            options: { responsive: true }
+          })
+
+      } else {
+
+        chart.data.labels = labels
+        chart.data.datasets[0].data = values
+        chart.update()
+
+      }
+
+
+      const table = document.getElementById("logTable")
+      table.innerHTML = ""
+
+      data.logs.forEach(log => {
+
+        table.innerHTML += `
+<tr>
+<td>${log.timestamp}</td>
+<td>${log.level}</td>
+<td>${log.message}</td>
+</tr>
+`
+
+      })
+
+    }
+
+
+    setInterval(loadLogs, 3000)
+
+    loadLogs()
+
+  </script>
+
+</body>
+
+</html>
